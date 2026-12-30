@@ -1,0 +1,35 @@
+name: Checks
+on:
+  push:
+    paths: ['programs/**', '.github/workflows/checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+# run_and_check.sh requires exactly one RESULT line in the whole output of a program, the line "RESULT ALL CHECKS PASSED",
+# and stops if the program ends with an error or if the word FAILED occurs.
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+        working-directory: programs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.5.4 scipy==1.18.1 sympy==1.14.0 mpmath==1.3.0 python-flint==0.9.0
+      - name: Bounds for the torque number chi in interval arithmetic (Appendix A), with controls
+        run: |
+          ./run_and_check.sh python3 chi_interval.py
+      - name: Form of the Kerr metric, multiplier identity, fluxes of the slowly changing metric, with controls
+        run: |
+          ./run_and_check.sh python3 kerr_form.py
+      - name: First order in the rotation (computer algebra), luminosity and torque (floating point), with controls
+        run: |
+          ./run_and_check.sh python3 check_rot.py
+      - name: Second computation of luminosity and torque (floating point), with controls
+        run: |
+          ./run_and_check.sh python3 flux2.py
